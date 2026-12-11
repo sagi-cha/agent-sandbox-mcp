@@ -2,6 +2,14 @@
 
 Patched build of upstream [`hs3434/sandbox-env-mcp`](https://github.com/hs3434/sandbox-env-mcp), published as public GHCR images so you never build locally.
 
+> **Modified version notice (AGPL §5a/§5b, §13):** This is a modified
+> work based on sandbox-env-mcp (Copyright (C) 2024 Sandbox MCP
+> Contributors), released under the GNU Affero General Public License
+> v3 or any later version. Corresponding Source for the exact image
+> build is this repository (`scripts/apply_patches.py` + pinned
+> `UPSTREAM_SHA` reproduces the modified source). Users interacting
+> remotely can obtain it from this repository at no charge.
+
 ## Images
 
 | Image | Purpose |
@@ -13,15 +21,15 @@ Both multi-arch (`linux/amd64`, `linux/arm64`), built by CI on every push to `ma
 
 ## What differs from upstream
 
-Two patches applied at image build time, pinned to an upstream commit in `UPSTREAM_SHA`:
+Customizations are applied at image build time by `scripts/apply_patches.py` (exact-anchor replacements, fail-loud on drift), pinned to an upstream commit in `UPSTREAM_SHA`:
 
-1. **Resource limits** (`patches/0001-resource-limits.patch`) — `DockerConfig` gains `mem_limit`, `mem_swap_limit`, `nano_cpus`, `pids_limit`; flat keys under `[docker]` in `config.toml`. Docker-py kwarg is `memswap_limit` (no underscore).
-2. **Shell auto-heal** (`patches/0002-shell-autoheal.patch`):
-   - Terminated default shell is closed and recreated transparently on next `shell_exec` — agents never waste a turn on `shell_remove + shell_new`.
-   - If the default shell is busy (`waiting`, another agent's command running), the command runs via a one-off exec (`backend.exec_oneoff`) instead of colliding — no shared `cd`/env leakage. Falls back to a fresh ephemeral shell if one-off exec is unavailable.
-   - Background sweeper closes terminated shells older than 60s so the registry doesn't accumulate corpses.
+1. **Resource limits** — `DockerConfig` gains `mem_limit`, `mem_swap_limit`, `nano_cpus`, `pids_limit`; flat keys under `[docker]` in `config.toml`. Docker-py kwarg is `memswap_limit` (no underscore).
+2. **Shell auto-heal**:
+   - Terminated default shell is closed and recreated transparently on next `shell_exec` — agents never waste a turn on `shell_remove + shell_new`. Explicit terminated shells are likewise respawned.
+   - If the default shell is busy (`waiting`, another agent's command running), the command runs via a one-off exec (`backend.exec_oneoff`) instead of colliding — no shared `cd`/env leakage.
+   - Sweeper closes terminated shells older than 60s so the registry doesn't accumulate corpses.
 
-If a patch fails to apply (upstream drift), the CI build fails loudly. Bump `UPSTREAM_SHA`, fix the patch anchors, done.
+If patching fails (upstream drift), the CI build fails loudly. Bump `UPSTREAM_SHA`, fix the anchors in `scripts/apply_patches.py`, done.
 
 ## Quick start
 
@@ -47,4 +55,6 @@ Register in your MCP host:
 
 ## License
 
-Upstream is AGPL-3.0. This repo only carries patches/build config.
+GNU Affero General Public License v3 or later (see `LICENSE`).
+Upstream: Copyright (C) 2024 Sandbox MCP Contributors, AGPL-3.0-or-later.
+This repository carries the AGPL license text and build/patch scripts only.
