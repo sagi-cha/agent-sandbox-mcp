@@ -1,0 +1,20 @@
+# Example service — merge into your stack compose.
+# Replace <ABS_STACK_DIR> and <ABS_WORK_HOME> with absolute host paths (same in config.toml).
+services:
+  sandbox-mcp:
+    image: ghcr.io/sagi-cha/agent-sandbox-mcp:latest
+    pull_policy: always
+    platform: linux/arm64
+    container_name: sandbox-mcp
+    restart: unless-stopped
+    environment:
+      SANDBOX_MCP_SERVER_PORT: "8010"
+      SANDBOX_MCP_STORAGE_WORK_HOME: <ABS_WORK_HOME>
+    ports:
+      - "127.0.0.1:8010:8010"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - <ABS_STACK_DIR>/config:/home/sandbox/.sandbox-mcp
+      - <ABS_WORK_HOME>:<ABS_WORK_HOME>
+    networks:
+      - sandbox

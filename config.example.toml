@@ -1,0 +1,28 @@
+# copy to config/config.toml — set work_home to the ABSOLUTE HOST path of your workdir
+[server]
+port = 8010
+auto_generate_if_empty = false
+
+[storage]
+work_home = "/var/lib/sandbox-mcp"
+share_subdir = ""
+
+[audit]
+log_path = "~/.sandbox-mcp/audit.db"
+
+[docker]
+default_image = "ghcr.io/sagi-cha/agent-sandbox:latest"
+restart_policy_name = "on-failure"
+restart_max_retry_count = 3
+auto_network = "sandbox-mcp"
+admin_machine = ""
+mem_limit = 3221225472
+mem_swap_limit = 3221225472
+nano_cpus = 1000000000
+pids_limit = 256
+
+[default_machine]
+enabled = true
+backend = "docker"
+name = "default"
+purpose = "general dev sandbox"

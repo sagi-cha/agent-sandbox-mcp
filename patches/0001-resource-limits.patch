@@ -1,0 +1,55 @@
+diff --git a/src/sandbox_mcp/config.py b/src/sandbox_mcp/config.py
+ --- a/src/sandbox_mcp/config.py
+ +++ b/src/sandbox_mcp/config.py
+ @@ -109,6 +109,11 @@ class DockerConfig:
+      host: str = ""
+      tls_verify: bool = False
+      cert_path: str = ""
+ +    # Resource limits per agent container (0 = unlimited / Docker default).
+ +    mem_limit: int = 0
+ +    mem_swap_limit: int = 0
+ +    nano_cpus: int = 0
+ +    pids_limit: int = 0
+  
+  
+  @dataclass(frozen=True)
+ @@ -332,6 +337,10 @@ def _apply_env_overrides(cfg: AppConfig) -> AppConfig:
+          "docker_host": ("docker", "host", str),
+          "docker_tls_verify": ("docker", "tls_verify", _as_bool),
+          "docker_cert_path": ("docker", "cert_path", str),
+ +        "docker_mem_limit": ("docker", "mem_limit", int),
+ +        "docker_mem_swap_limit": ("docker", "mem_swap_limit", int),
+ +        "docker_nano_cpus": ("docker", "nano_cpus", int),
+ +        "docker_pids_limit": ("docker", "pids_limit", int),
+          "ssh_connect_timeout": ("ssh", "connect_timeout", int),
+          "ssh_socket_dir_prefix": ("ssh", "socket_dir_prefix", str),
+          "shell_default_max_output": ("shell", "default_max_output", int),
+ diff --git a/src/sandbox_mcp/backends/docker_backend.py b/src/sandbox_mcp/backends/docker_backend.py
+ --- a/src/sandbox_mcp/backends/docker_backend.py
+ +++ b/src/sandbox_mcp/backends/docker_backend.py
+ @@ -285,6 +285,17 @@ class DockerBackend(Backend):
+          if purpose:
+              labels["sandbox-mcp.purpose"] = purpose
+  
+ +        # Resource limits from [docker] (0 = omit = Docker default).
+ +        _limits: dict = {}
+ +        if docker_cfg.mem_limit:
+ +            _limits["mem_limit"] = docker_cfg.mem_limit
+ +        if docker_cfg.mem_swap_limit:
+ +            _limits["memswap_limit"] = docker_cfg.mem_swap_limit
+ +        if docker_cfg.nano_cpus:
+ +            _limits["nano_cpus"] = docker_cfg.nano_cpus
+ +        if docker_cfg.pids_limit:
+ +            _limits["pids_limit"] = docker_cfg.pids_limit
+ +
+          try:
+              self._ensure_client().containers.run(
+                  image,
+ @@ -299,6 +310,7 @@ class DockerBackend(Backend):
+                  volumes=volume_bindings if volume_bindings else None,
+                  network=auto_network or None,
+                  labels=labels,
+ +                **_limits,
+              )
+          except _docker_module().errors.ImageNotFound:
+              # ImageNotFound is a subclass of APIError - it MUST be caught
