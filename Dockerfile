@@ -9,15 +9,11 @@ ARG PIP_EXTRA_ARGS=""
 
 COPY scripts/apply_patches.py /apply_patches.py
 
-RUN git clone -q https://github.com/hs3434/sandbox-env-mcp.git /src \
-    && cd /src && git checkout -q "${UPSTREAM_SHA}" \
-    && python3 /apply_patches.py /src \
-    && python3 -m py_compile src/sandbox_mcp/config.py src/sandbox_mcp/backends/docker_backend.py src/sandbox_mcp/shell_registry.py src/sandbox_mcp/shell_session.py src/sandbox_mcp/server.py
-
-WORKDIR /app
-COPY --from=src /src/pyproject.toml /src/LICENSE ./
-COPY --from=src /src/src/ ./src/
-RUN pip install --no-cache-dir ${PIP_EXTRA_ARGS} .
+RUN git clone -q https://github.com/hs3434/sandbox-env-mcp.git /app \
+    && cd /app && git checkout -q "${UPSTREAM_SHA}" \
+    && python3 /apply_patches.py /app \
+    && python3 -m py_compile src/sandbox_mcp/config.py src/sandbox_mcp/backends/docker_backend.py src/sandbox_mcp/shell_registry.py src/sandbox_mcp/shell_session.py src/sandbox_mcp/server.py \
+    && pip install --no-cache-dir ${PIP_EXTRA_ARGS} .
 
 ENV HOME=/home/sandbox
 RUN mkdir -p /home/sandbox/.sandbox-mcp
