@@ -7,15 +7,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-client 
 ARG UPSTREAM_SHA=939e52cae4a392b9e5ade9db217b70c91152deb9
 ARG PIP_EXTRA_ARGS=""
 
-WORKDIR /src
-RUN git init -q . && git remote add origin https://github.com/hs3434/sandbox-env-mcp.git && git fetch --depth 1 origin "${UPSTREAM_SHA}" && git checkout FETCH_HEAD
-
 COPY scripts/apply_patches.py /apply_patches.py
-RUN python3 /apply_patches.py /src && python3 -m py_compile src/sandbox_mcp/config.py src/sandbox_mcp/backends/docker_backend.py src/sandbox_mcp/shell_registry.py src/sandbox_mcp/shell_session.py src/sandbox_mcp/server.py
+
+RUN git clone -q https://github.com/hs3434/sandbox-env-mcp.git /src \
+    && cd /src && git checkout -q "${UPSTREAM_SHA}" \
+    && python3 /apply_patches.py /src \
+    && python3 -m py_compile src/sandbox_mcp/config.py src/sandbox_mcp/backends/docker_backend.py src/sandbox_mcp/shell_registry.py src/sandbox_mcp/shell_session.py src/sandbox_mcp/server.py
 
 WORKDIR /app
-COPY --from=0 /src/pyproject.toml /src/LICENSE ./
-COPY --from=0 /src/src/ ./src/
+COPY --from=src /src/pyproject.toml /src/LICENSE ./
+COPY --from=src /src/src/ ./src/
 RUN pip install --no-cache-dir ${PIP_EXTRA_ARGS} .
 
 ENV HOME=/home/sandbox
