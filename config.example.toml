@@ -16,10 +16,10 @@ restart_policy_name = "on-failure"
 restart_max_retry_count = 3
 auto_network = "sandbox-mcp"
 admin_machine = ""
-mem_limit = 3221225472
-mem_swap_limit = 3221225472
+mem_limit = 4294967296
+mem_swap_limit = 4294967296
 nano_cpus = 1000000000
-pids_limit = 256
+pids_limit = 1024
 
 [default_machine]
 enabled = true
